@@ -1,0 +1,18 @@
+# VS Code
+.vscode/
+
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+
+# Docker
+*.tar
+
+# Environment files
+.env
+
+# Logs
+*.log
