@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Workpod</title>
+
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/xterm/css/xterm.css">
+
+    <style>
+        body {
+            margin: 0;
+            background: #1e1e1e;
+            color: white;
+            font-family: sans-serif;
+        }
+
+        h2 {
+            padding: 15px;
+        }
+
+        #terminal {
+            height: 80vh;
+            width: 95%;
+            margin: auto;
+            border: 1px solid #444;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>Student Workpod</h2>
+
+<div id="terminal"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/xterm/lib/xterm.js"></script>
+
+<script src="{{ url_for('static', filename='js/terminal.js') }}"></script>
+
+<script>
+    const term = new Terminal({
+        cursorBlink: true
+    });
+
+    term.open(document.getElementById('terminal'));
+
+    term.writeln("Welcome to the Student Workpod!");
+    term.writeln("");
+    term.writeln("Web terminal proof of concept...");
+    term.write("$ ");
+</script>
+
+</body>
+</html>
