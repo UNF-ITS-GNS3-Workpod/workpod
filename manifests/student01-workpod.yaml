@@ -5,10 +5,11 @@ metadata:
   namespace: student01
 spec:
   containers:
-  - name: ubuntu
-    image: ubuntu:22.04
-    command: ["sleep"]
-    args: ["infinity"]
+    - name: ubuntu
+      image: workpod-base:v0.1
+      imagePullPolicy: Never
+      command: ["sleep"]
+      args: ["infinity"]
 ---
 apiVersion: v1
 kind: Pod
@@ -17,10 +18,11 @@ metadata:
   namespace: student01
 spec:
   containers:
-  - name: ubuntu
-    image: ubuntu:22.04
-    command: ["sleep"]
-    args: ["infinity"]
+    - name: ubuntu
+      image: workpod-base:v0.1
+      imagePullPolicy: Never
+      command: ["sleep"]
+      args: ["infinity"]
 ---
 apiVersion: v1
 kind: Pod
@@ -29,10 +31,11 @@ metadata:
   namespace: student01
 spec:
   containers:
-  - name: ubuntu
-    image: ubuntu:22.04
-    command: ["sleep"]
-    args: ["infinity"]
+    - name: ubuntu
+      image: workpod-base:v0.1
+      imagePullPolicy: Never
+      command: ["sleep"]
+      args: ["infinity"]
 ---
 apiVersion: v1
 kind: Pod
@@ -41,7 +44,8 @@ metadata:
   namespace: student01
 spec:
   containers:
-  - name: ubuntu
-    image: ubuntu:22.04
-    command: ["sleep"]
-    args: ["infinity"]
+    - name: ubuntu
+      image: workpod-base:v0.1
+      imagePullPolicy: Never
+      command: ["sleep"]
+      args: ["infinity"]
