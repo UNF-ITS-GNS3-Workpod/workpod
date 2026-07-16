@@ -3,20 +3,19 @@ const term = new Terminal({
 });
 
 term.open(document.getElementById("terminal"));
+term.focus();
 
 const socket = new WebSocket("ws://127.0.0.1:5000/terminal");
 
 socket.onopen = () => {
-    term.writeln("Connected to backend!");
-    term.write("$ ");
+    console.log("Connected to backend.");
 };
 
 socket.onmessage = (event) => {
-    term.write("\r\n");
-    term.writeln(event.data);
-    term.write("$ ");
+    term.write(event.data);
 };
 
 term.onData((data) => {
+    console.log("Typed", JSON.stringify(data));
     socket.send(data);
 });

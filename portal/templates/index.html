@@ -38,18 +38,5 @@
 
 <script src="{{ url_for('static', filename='js/terminal.js') }}"></script>
 
-<script>
-    const term = new Terminal({
-        cursorBlink: true
-    });
-
-    term.open(document.getElementById('terminal'));
-
-    term.writeln("Welcome to the Student Workpod!");
-    term.writeln("");
-    term.writeln("Web terminal proof of concept...");
-    term.write("$ ");
-</script>
-
 </body>
 </html>
