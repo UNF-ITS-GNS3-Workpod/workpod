@@ -1,42 +1,135 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Student Workpod</title>
 
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/xterm/css/xterm.css">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Student Workpod Dashboard</title>
 
     <style>
-        body {
-            margin: 0;
-            background: #1e1e1e;
-            color: white;
-            font-family: sans-serif;
+
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
         }
 
-        h2 {
-            padding: 15px;
+        body{
+
+            font-family:Arial, Helvetica, sans-serif;
+
+            background:#0A233F;
+
+            color:white;
+
+            display:flex;
+
+            justify-content:center;
+
+            align-items:center;
+
+            min-height:100vh;
+
         }
 
-        #terminal {
-            height: 80vh;
-            width: 95%;
-            margin: auto;
-            border: 1px solid #444;
+        .container{
+
+            text-align:center;
+
+            width:700px;
+
         }
+
+        h1{
+
+            font-size:48px;
+
+            margin-bottom:15px;
+
+        }
+
+        p{
+
+            color:#D4D2D2;
+
+            margin-bottom:50px;
+
+            font-size:20px;
+
+        }
+
+        .grid{
+
+            display:grid;
+
+            grid-template-columns:repeat(2,1fr);
+
+            gap:30px;
+
+        }
+
+        .vm-button{
+
+            display:flex;
+
+            justify-content:center;
+
+            align-items:center;
+
+            height:160px;
+
+            text-decoration:none;
+
+            color:black;
+
+            background:#D4D2D2;
+
+            font-size:32px;
+
+            font-weight:bold;
+
+            border-radius:15px;
+
+            transition:0.25s;
+
+        }
+
+        .vm-button:hover{
+
+            background:#1d4ed8;
+
+            transform:translateY(-5px);
+
+        }
+
     </style>
+
 </head>
 
 <body>
 
-<h2>Student Workpod</h2>
+<div class="container">
 
-<div id="terminal"></div>
+    <h1>Student Workpod Dashboard</h1>
 
-<script src="https://cdn.jsdelivr.net/npm/xterm/lib/xterm.js"></script>
+    <p>Select a virtual machine to begin.</p>
 
-<script src="{{ url_for('static', filename='js/terminal.js') }}"></script>
+    <div class="grid">
+
+        <a href="/terminal/vm1" class="vm-button">Pod 1</a>
+
+        <a href="/terminal/vm2" class="vm-button">Pod 2</a>
+
+        <a href="/terminal/vm3" class="vm-button">Pod 3</a>
+
+        <a href="/terminal/vm4" class="vm-button">Pod 4</a>
+
+    </div>
+
+</div>
 
 </body>
+
 </html>
