@@ -6,16 +6,20 @@ import time
 
 app = Flask(__name__)
 sock = Sock(app)
-terminal = TerminalManager()
-
 
 @app.route("/")
 def index():
     return render_template("index.html")
 
 
-@sock.route("/terminal")
-def websocket(ws):
+@app.route("/terminal/<pod>")
+def terminal(pod):
+   return render_template("terminal.html", pod=pod)
+
+@sock.route("/ws/<pod>")
+def websocket(ws, pod):
+
+    terminal = TerminalManager(pod)
 
     child = terminal.start_shell()
 

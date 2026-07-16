@@ -5,7 +5,9 @@ const term = new Terminal({
 term.open(document.getElementById("terminal"));
 term.focus();
 
-const socket = new WebSocket("ws://127.0.0.1:5000/terminal");
+const socket = new WebSocket(
+    "ws://" + window.location.host + "/ws/" + POD_NAME
+);
 
 socket.onopen = () => {
     console.log("Connected to backend.");

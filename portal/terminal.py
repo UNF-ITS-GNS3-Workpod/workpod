@@ -3,16 +3,24 @@ import pexpect
 
 class TerminalManager:
 
+    def __init__(self, pod):
+        self.pod = pod
+
     def start_shell(self):
-        command = (
-            "kubectl exec -it "
-            "-n student01 "
-            "vm1 "
-            "-- bash"
-        )
+
+        print(f"Opening terminal for {self.pod}")
 
         child = pexpect.spawn(
-            command,
+            "kubectl",
+            [
+                "exec",
+                "-it",
+                "-n",
+                "student01",
+                self.pod,
+                "--",
+                "bash",
+            ],
             encoding="utf-8",
             echo=False,
         )
