@@ -1,26 +1,20 @@
-import subprocess
+import pexpect
 
 
 class TerminalManager:
-    def start_shell(self):
-        command = [
-            "kubectl",
-            "exec",
-            "-i",
-            "-n",
-            "student01",
-            "vm1",
-            "--",
-            "bash",
-        ]
 
-        process = subprocess.Popen(
-            command,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
+    def start_shell(self):
+        command = (
+            "kubectl exec -it "
+            "-n student01 "
+            "vm1 "
+            "-- bash"
         )
 
-        return process
+        child = pexpect.spawn(
+            command,
+            encoding="utf-8",
+            echo=False,
+        )
+
+        return child
