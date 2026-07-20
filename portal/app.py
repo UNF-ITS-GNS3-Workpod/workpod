@@ -10,13 +10,10 @@ from flask_sock import Sock
 from terminal import TerminalManager
 import threading
 import time
+from database import get_connection
 
 app = Flask(__name__)
 app.secret_key = "change-this-later-dani"
-USERS = {
-    "danielle": "workpods",
-}
-
 sock = Sock(app)
 
 @app.route("/")
@@ -37,12 +34,24 @@ def signin():
     username = request.form["username"]
     password = request.form["password"]
 
-    if USERS.get(username) == password:
+    connection = get_connection()
 
+    user = connection.execute(
+    """
+    SELECT *
+    FROM users
+    WHERE username = ?
+    AND password = ?
+    """,
+    (username, password)
+    ).fetchone()
+
+
+    connection.close()
+
+    if user:
         session["logged_in"] = True
-        session["username"] = username
-
-        return redirect(url_for("dashboard"))
+        session["username"] = user["username"]
 
     return redirect(url_for("login", error=1))
 
