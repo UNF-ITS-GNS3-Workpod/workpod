@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: vm1
+  namespace: student02
+spec:
+  containers:
+    - name: ubuntu
+      image: workpod-base:v0.1
+      imagePullPolicy: Never
+      command: ["sleep"]
+      args: ["infinity"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: vm2
+  namespace: student02
+spec:
+  containers:
+    - name: ubuntu
+      image: workpod-base:v0.1
+      imagePullPolicy: Never
+      command: ["sleep"]
+      args: ["infinity"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: vm3
+  namespace: student02
+spec:
+  containers:
+    - name: ubuntu
+      image: workpod-base:v0.1
+      imagePullPolicy: Never
+      command: ["sleep"]
+      args: ["infinity"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: vm4
+  namespace: student02
+spec:
+  containers:
+    - name: ubuntu
+      image: workpod-base:v0.1
+      imagePullPolicy: Never
+      command: ["sleep"]
+      args: ["infinity"]
