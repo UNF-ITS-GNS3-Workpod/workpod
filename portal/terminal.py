@@ -3,12 +3,13 @@ import pexpect
 
 class TerminalManager:
 
-    def __init__(self, pod):
+    def __init__(self, pod, namespace):
         self.pod = pod
+        self.namespace = namespace
 
     def start_shell(self):
 
-        print(f"Opening terminal for {self.pod}")
+        print(f"Opening terminal for {self.namespace}/{self.pod}")
 
         child = pexpect.spawn(
             "kubectl",
@@ -16,7 +17,7 @@ class TerminalManager:
                 "exec",
                 "-it",
                 "-n",
-                "student01",
+                self.namespace,
                 self.pod,
                 "--",
                 "bash",

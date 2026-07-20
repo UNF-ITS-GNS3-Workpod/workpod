@@ -52,6 +52,9 @@ def signin():
     if user:
         session["logged_in"] = True
         session["username"] = user["username"]
+        session["namespace"] = user["namespace"]
+
+        return redirect(url_for("dashboard"))
 
     return redirect(url_for("login", error=1))
 
@@ -75,7 +78,9 @@ def terminal(pod):
 @sock.route("/ws/<pod>")
 def websocket(ws, pod):
 
-    terminal = TerminalManager(pod)
+    namespace = session["namespace"]
+
+    terminal = TerminalManager(pod, namespace,)
 
     child = terminal.start_shell()
 
