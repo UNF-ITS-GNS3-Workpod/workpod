@@ -78,16 +78,26 @@
 
     <h1>UNF Student Workpods</h1>
 
+    {% if error %}
+    <p style="color:red; text-align:center;">
+
+        Incorrect username or password.
+
+    </p>
+    {% endif %}
+
     <form action="/signin" method="POST">
 
         <input
             type="text"
+            name="username"
             placeholder="Username"
             required
         >
 
         <input
             type="password"
+            name="password"
             placeholder="Password"
             required
         >

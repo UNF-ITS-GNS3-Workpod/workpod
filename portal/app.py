@@ -13,6 +13,10 @@ import time
 
 app = Flask(__name__)
 app.secret_key = "change-this-later-dani"
+USERS = {
+    "danielle": "workpods",
+}
+
 sock = Sock(app)
 
 @app.route("/")
@@ -20,20 +24,40 @@ def login():
     if session.get("logged_in"):
         return redirect(url_for("dashboard"))
 
-    return render_template("login.html")
+    error = request.args.get("error")
+
+    return render_template(
+        "login.html",
+        error=error
+    )
 
 @app.route("/signin", methods=["POST"])
 def signin():
-    session["logged_in"] = True
 
-    return redirect(url_for("dashboard"))
+    username = request.form["username"]
+    password = request.form["password"]
+
+    if USERS.get(username) == password:
+
+        session["logged_in"] = True
+        session["username"] = username
+
+        return redirect(url_for("dashboard"))
+
+    return redirect(url_for("login", error=1))
+
+@app.route("/logout")
+def logout():
+    session.clear()
+
+    return redirect(url_for("login"))
 
 @app.route("/dashboard")
 def dashboard():
     if not session.get("logged_in"):
         return redirect(url_for("login"))
 
-    return render_template("index.html")
+    return render_template("index.html", username=session["username"],)
 
 @app.route("/terminal/<pod>")
 def terminal(pod):

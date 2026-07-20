@@ -34,6 +34,56 @@
 
         }
 
+        .header{
+
+            position:absolute;
+
+            top:20px;
+
+            left:20px;
+
+            right:40px;
+
+           display:flex;
+
+           justify-content:space-between;
+
+           align-items:center;
+
+        }
+
+        .header h2{
+
+            margin:0;
+
+            font-size:24px;
+
+        }
+
+        .logout-btn{
+
+            background:#003886;
+
+            color:white;
+
+            border:none;
+
+            padding:10px 20px;
+
+            border-radius:8px;
+
+            cursor:pointer;
+
+            font-size:16px;
+
+        }
+
+        logout-btn:hover{
+
+            background:#1D4ED8;
+
+        }
+
         .container{
 
             text-align:center;
@@ -110,6 +160,18 @@
 </head>
 
 <body>
+
+<div class="header">
+
+    <h2>Welcome, {{ username|capitalize }}.</h2>
+
+    <a href="/logout">
+
+        <button class="logout-btn">Logout</button>
+
+    </a>
+
+</div>
 
 <div class="container">
 
