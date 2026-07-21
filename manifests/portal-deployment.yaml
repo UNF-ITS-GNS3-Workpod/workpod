@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: workpod-management-portal
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: workpod-management-portal
+
+  template:
+    metadata:
+      labels:
+        app: workpod-management-portal
+
+    spec:
+      serviceAccountName: workpod-portal
+
+      containers:
+      - name: portal
+        image: workpod-management-portal:v1.0
+        imagePullPolicy: Never
+
+        ports:
+        - containerPort: 5000
