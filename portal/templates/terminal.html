@@ -25,10 +25,25 @@
         }
 
         #terminal{
+
             width:80%;
             height:70vh;
+
             margin:auto;
+
             border:1px solid #555;
+            border-radius:10px;
+
+            overflow:hidden;
+
+            background:#111;
+
+        }
+
+        .xterm{
+
+            padding:10px;
+
         }
 
     </style>
@@ -37,7 +52,11 @@
 
 <body>
 
-<h2>{{ pod|replace("vm", "Pod ") }}</h2>
+<h2>
+
+    {{ pod|replace("vm","Pod ") }}
+
+</h2>
 
 <div id="terminal"></div>
 
@@ -48,6 +67,8 @@
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/xterm/lib/xterm.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit/lib/xterm-addon-fit.js"></script>
 
 <script src="{{ url_for('static', filename='js/terminal.js') }}"></script>
 

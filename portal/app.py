@@ -11,10 +11,46 @@ from terminal import TerminalManager
 import threading
 import time
 from database import get_connection
+import subprocess
+import json
 
 app = Flask(__name__)
 app.secret_key = "change-this-later-dani"
 sock = Sock(app)
+
+def get_student_pods(namespace):
+
+    result = subprocess.run(
+        [
+            "kubectl",
+            "get",
+            "pods",
+            "-n",
+            namespace,
+            "-o",
+            "json",
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    if result.returncode != 0:
+        return []
+
+    data = json.loads(result.stdout)
+
+    pods = []
+
+    for item in data["items"]:
+
+        pods.append(
+            {
+                "name": item["metadata"]["name"],
+                "status": item["status"]["phase"],
+            }
+        )
+
+    return pods
 
 @app.route("/")
 def login():
@@ -66,10 +102,26 @@ def logout():
 
 @app.route("/dashboard")
 def dashboard():
-    if not session.get("logged_in"):
-        return redirect(url_for("login"))
+    pods = get_student_pods(session["namespace"])
 
-    return render_template("index.html", username=session["username"],)
+    print(pods)
+
+    return render_template(
+        "index.html",
+        username=session["username"],
+        pods=pods,
+    )
+
+#    if not session.get("logged_in"):
+#        return redirect(url_for("login"))
+
+#    pods = get_student_pods(session["namespace"])
+
+#    return render_template(
+#        "index.html",
+#        username=session["username"],
+#        pods=pods,
+#    )
 
 @app.route("/terminal/<pod>")
 def terminal(pod):
