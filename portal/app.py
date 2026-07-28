@@ -88,6 +88,8 @@ def signin():
     if user:
         session["logged_in"] = True
         session["username"] = user["username"]
+        session["first_name"] = user["first_name"]
+        session["last_name"] = user["last_name"]
         session["namespace"] = user["namespace"]
 
         return redirect(url_for("dashboard"))
@@ -108,24 +110,24 @@ def dashboard():
 
     return render_template(
         "index.html",
-        username=session["username"],
+        first_name=session["first_name"],
+        last_name=session["last_name"],
         pods=pods,
     )
 
-#    if not session.get("logged_in"):
-#        return redirect(url_for("login"))
-
-#    pods = get_student_pods(session["namespace"])
-
-#    return render_template(
-#        "index.html",
-#        username=session["username"],
-#        pods=pods,
-#    )
-
 @app.route("/terminal/<pod>")
 def terminal(pod):
-   return render_template("terminal.html", pod=pod)
+
+    if not session.get("logged_in"):
+        return redirect(url_for("login"))
+
+    pods = get_student_pods(session["namespace"])
+
+    return render_template(
+        "terminal.html",
+        pod=pod,
+        pods=pods,
+    )
 
 @sock.route("/ws/<pod>")
 def websocket(ws, pod):
@@ -164,3 +166,13 @@ if __name__ == "__main__":
         port=5000,
         debug=True
     )
+
+@app.route("/api/pods")
+def api_pods():
+
+    if not session.get("logged_in"):
+        return {"error": "Unauthorized"}, 401
+
+    pods = get_student_pods(session["namespace"])
+
+    return {"pods": pods}

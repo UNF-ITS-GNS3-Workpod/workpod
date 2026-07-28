@@ -38,15 +38,29 @@
 
             text-align:center;
 
-            width:700px;
+            width:900px;
+
+            max-width:95%;
 
         }
 
         h1{
 
-            font-size:48px;
+            font-size:52px;
 
-            margin-bottom:15px;
+            margin-bottom:12px;
+
+        }
+
+        .welcome{
+
+           color:white;
+
+           font-size:24px;
+
+           font-weight:500;
+
+           margin-bottom:14px;
 
         }
 
@@ -192,19 +206,41 @@
 
             position:absolute;
 
-            top:20px;
+            top:25px;
 
-            right:20px;
+            right:25px;
 
-            padding:10px 18px;
+            text-decoration:none;
+
+            background:white;
+
+            color:black;
+
+            padding:12px 24px;
 
             border:none;
 
-            border-radius:8px;
+            border-radius:12px;
+
+            font-size:18px;
+
+            font-weight:bold;
 
             cursor:pointer;
 
-            font-size:16px;
+            transition:.25s;
+
+            box:shadow:0 0 15px rgba(0,0,0,.25);
+
+        }
+
+        .logout-btn:hover{
+
+        background:#1d4ed8;
+
+        color:white;
+
+        transform:translateY(-3px);
 
         }
 
@@ -226,23 +262,21 @@
 
 <div class="container">
 
-    <h2>
-
-        Welcome, {{ username|capitalize }}.
-
-    </h2>
-
-    <br>
-
     <h1>
 
-        Student Workpod Dashboard
+       Student Workpod Dashboard
 
     </h1>
 
+    <p class="welcome">
+
+       Welcome back, {{ first_name }}.
+
+    </p>
+
     <p>
 
-        Select a virtual machine to begin.
+        Select a pod to begin.
 
     </p>
 
@@ -250,7 +284,8 @@
 
         {% for pod in pods %}
 
-        <a href="/terminal/{{ pod.name }}"
+        <a id="{{ pod.name }}"
+           href="/terminal/{{ pod.name }}"
            class="vm-button
            {% if pod.status == 'Running' %}
                running-card
@@ -266,7 +301,7 @@
 
             </div>
 
-            <div class="pod-status">
+            <div class="pod-status" id="{{ pod.name }}-status">
 
                 {% if pod.status == "Running" %}
 
@@ -294,6 +329,61 @@
     </div>
 
 </div>
+
+<script>
+
+async function updatePods() {
+
+    const response = await fetch("/api/pods");
+
+    const data = await response.json();
+
+    data.pods.forEach((pod) => {
+
+        const card = document.getElementById(pod.name);
+        const status = document.getElementById(pod.name + "-status");
+
+        if (!card || !status)
+            return;
+
+        card.classList.remove(
+            "running-card",
+            "pending-card",
+            "error-card"
+        );
+
+        if (pod.status === "Running") {
+
+            card.classList.add("running-card");
+
+            status.innerHTML =
+                '<span class="status-dot running"></span>Running';
+
+        }
+        else if (pod.status === "Pending") {
+
+            card.classList.add("pending-card");
+
+            status.innerHTML =
+                '<span class="status-dot pending"></span>Pending';
+
+        }
+        else {
+
+            card.classList.add("error-card");
+
+            status.innerHTML =
+                '<span class="status-dot error"></span>' + pod.status;
+
+        }
+
+    });
+
+}
+
+setInterval(updatePods, 5000);
+
+</script>
 
 </body>
 

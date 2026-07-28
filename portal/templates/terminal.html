@@ -12,16 +12,162 @@
 
     <style>
 
-        body{
+        *{
             margin:0;
+            padding:0;
+            box-sizing:border-box;
+        }
+
+        body{
+
             background:#0A233F;
             color:white;
             font-family:Arial, Helvetica, sans-serif;
+
         }
 
-        h2{
-            padding:20px;
-            text-align:center;
+        .top-bar{
+
+            width:80%;
+
+            margin:25px auto;
+
+            display:flex;
+
+            justify-content:space-between;
+
+            align-items:center;
+
+        }
+
+        .nav-btn{
+
+            text-decoration:none;
+
+            background:white;
+
+            color:black;
+
+            padding:12px 24px;
+
+            border-radius:12px;
+
+            font-size:18px;
+
+            font-weight:bold;
+
+            transition:.25s;
+
+            box-shadow:0 0 15px rgba(0,0,0,.25);
+
+        }
+
+        .nav-btn:hover{
+
+            background:#1d4ed8;
+
+            color:white;
+
+            transform:translateY(-3px);
+
+        }
+
+        .pod-nav{
+
+            width:80%;
+
+            margin:0 auto 25px;
+
+            display:flex;
+
+            justify-content:center;
+
+            gap:18px;
+
+        }
+
+        .pod-tab{
+
+            display:flex;
+
+            align-items:center;
+
+            justify-content:center;
+
+            gap:10px;
+
+            min-width:135px;
+
+            text-decoration:none;
+
+            background:white;
+
+            color:black;
+
+            padding:14px 24px;
+
+            border-radius:12px;
+
+            font-size:18px;
+
+            font-weight:bold;
+
+            transition:.25s;
+
+            box-shadow:0 0 15px rgba(0,0,0,.20);
+
+        }
+
+        .pod-tab:hover{
+
+            background:#1d4ed8;
+
+            color:white;
+
+            transform:translateY(-3px);
+
+        }
+
+        .pod-tab.active{
+
+            background:#1d4ed8;
+
+            color:white;
+
+            pointer-events:none;
+
+            cursor:default;
+
+        }
+
+        .status-dot{
+
+            width:12px;
+
+            height:12px;
+
+            border-radius:50%;
+
+            flex-shrink:0;
+
+        }
+
+        .running{
+
+            background:#22c55e;
+
+        }
+
+        .pending{
+
+            background:#eab308;
+
+        }
+
+        .error{
+
+            background:#ef4444;
+
         }
 
         #terminal{
@@ -32,11 +178,13 @@
             margin:auto;
 
             border:1px solid #555;
-            border-radius:10px;
+            border-radius:12px;
 
             overflow:hidden;
 
             background:#111;
+
+            box-shadow:0 0 20px rgba(0,0,0,.35);
 
         }
 
@@ -52,11 +200,67 @@
 
 <body>
 
-<h2>
+<div class="top-bar">
 
-    {{ pod|replace("vm","Pod ") }}
+    <a href="/dashboard" class="nav-btn">
 
-</h2>
+        ← Dashboard
+
+    </a>
+
+    <a href="/logout" class="nav-btn">
+
+        Logout
+
+    </a>
+
+</div>
+
+<div class="pod-nav">
+
+    {% for p in pods %}
+
+        {% if p.status == "Running" %}
+
+            {% set status_class = "running" %}
+
+        {% elif p.status == "Pending" %}
+
+            {% set status_class = "pending" %}
+
+        {% else %}
+
+            {% set status_class = "error" %}
+
+        {% endif %}
+
+        {% if p.name == pod %}
+
+            <span class="pod-tab active">
+
+                <span class="status-dot {{ status_class }}"></span>
+
+                {{ p.name|replace("vm","Pod ") }}
+
+            </span>
+
+        {% else %}
+
+            <a
+                href="/terminal/{{ p.name }}"
+                class="pod-tab">
+
+                <span class="status-dot {{ status_class }}"></span>
+
+                {{ p.name|replace("vm","Pod ") }}
+
+            </a>
+
+        {% endif %}
+
+    {% endfor %}
+
+</div>
 
 <div id="terminal"></div>
 
