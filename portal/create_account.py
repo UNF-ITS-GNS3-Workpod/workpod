@@ -1,8 +1,7 @@
 import sqlite3
-from getpass import getpass
 import subprocess
 import os
-import shutil
+from getpass import getpass
 
 connection = sqlite3.connect("workpods.db")
 connection.row_factory = sqlite3.Row
@@ -13,10 +12,36 @@ print(" Create Workpod Student Account")
 print("===================================")
 print()
 
-username = input("Username: ")
+#
+# get UNIQUE username
+#
+
+while True:
+
+    username = input("Username: ").strip()
+
+    cursor.execute(
+        """
+        SELECT 1
+        FROM users
+        WHERE username = ?
+        """,
+        (username,),
+    )
+
+    if cursor.fetchone():
+
+        print()
+        print("Username already exists.")
+        print("Please choose another username.\n")
+
+    else:
+
+        break
+
 password = getpass("Password: ")
-first_name = input("First name: ")
-last_name = input("Last name: ")
+first_name = input("First name: ").strip()
+last_name = input("Last name: ").strip()
 
 #
 # automatically determine next namespace
@@ -42,63 +67,8 @@ else:
 namespace = f"student{next_number:03d}"
 
 #
-# create namespace
+# store account in database
 #
-
-print()
-print(f"Creating namespace {namespace}...")
-
-subprocess.run(
-    [
-        "kubectl",
-        "create",
-        "namespace",
-        namespace,
-    ],
-    check=True,
-)
-
-#
-# create student manifest
-#
-
-manifest_path = f"{namespace}-workpod.yaml"
-
-shutil.copy(
-    "../manifests/student001-workpod.yaml",
-    manifest_path,
-)
-
-with open(manifest_path, "r") as file:
-
-    contents = file.read()
-
-contents = contents.replace(
-    "student001",
-    namespace,
-)
-
-with open(manifest_path, "w") as file:
-
-    file.write(contents)
-
-#
-# deploy pods
-#
-
-print("Deploying workpods...")
-
-subprocess.run(
-    [
-        "kubectl",
-        "apply",
-        "-f",
-        manifest_path,
-    ],
-    check=True,
-)
-
-os.remove(manifest_path)
 
 cursor.execute(
     """
@@ -118,6 +88,41 @@ cursor.execute(
 connection.commit()
 connection.close()
 
+#
+# create Kubernetes namespace
+#
+
+print(f"\nCreating namespace {namespace}...")
+
+subprocess.run(
+    [
+        "kubectl",
+        "create",
+        "namespace",
+        namespace,
+    ],
+    check=True,
+)
+
+#
+# deploy workpods
+#
+
+print("Deploying workpods...")
+
+os.environ["NAMESPACE"] = namespace
+
+subprocess.run(
+    "envsubst < ../manifests/workpod-template.yaml | kubectl apply -f -",
+    shell=True,
+    check=True,
+)
+
 print()
-print(f"Account '{username}' created successfully.")
-print(f"Assigned namespace: {namespace}")
+print("===================================")
+print(" Account created successfully!")
+print("===================================")
+print(f"Username : {username}")
+print(f"Name     : {first_name} {last_name}")
+print(f"Namespace: {namespace}")
+print("4 Workpods deployed successfully.")

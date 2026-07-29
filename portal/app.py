@@ -134,7 +134,7 @@ def websocket(ws, pod):
 
     namespace = session["namespace"]
 
-    terminal = TerminalManager(pod, namespace,)
+    terminal = TerminalManager(pod, namespace, session["username"],)
 
     child = terminal.start_shell()
 
