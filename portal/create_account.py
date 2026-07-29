@@ -8,7 +8,7 @@ connection.row_factory = sqlite3.Row
 cursor = connection.cursor()
 
 print("===================================")
-print(" Create Workpod Student Account")
+print("      Create Workpod Account")
 print("===================================")
 print()
 
@@ -43,38 +43,105 @@ password = getpass("Password: ")
 first_name = input("First name: ").strip()
 last_name = input("Last name: ").strip()
 
+print()
+print("Account Type")
+print("1) Student")
+print("2) Administrator")
+print()
+
+while True:
+
+    choice = input("Select account type (1 or 2): ")
+
+    if choice == "1":
+        role = "student"
+        break
+
+    elif choice == "2":
+        role = "admin"
+        break
+
+    print("Invalid selection.")
+
 #
-# automatically determine next namespace
+# ensure only students receive namespaces/workpods
 #
 
-cursor.execute(
-    """
-    SELECT MAX(CAST(SUBSTR(namespace, 8) AS INTEGER))
-    FROM users
-    """
-)
+if role == "student":
 
-result = cursor.fetchone()[0]
+    namespace = None
 
-if result is None:
+    for i in range(1, 1000):
 
-    next_number = 1
+        candidate = f"student{i:03d}"
+
+        #
+        # check database
+        #
+
+        cursor.execute(
+            """
+            SELECT 1
+            FROM users
+            WHERE namespace = ?
+            """,
+            (candidate,),
+        )
+
+        exists_in_database = cursor.fetchone() is not None
+
+        #
+        # check Kubernetes
+        #
+
+        result = subprocess.run(
+            [
+                "kubectl",
+                "get",
+                "namespace",
+                candidate,
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+        exists_in_kubernetes = (result.returncode == 0)
+
+        #
+        # use first namespace free in BOTH places
+        #
+
+        if not exists_in_database and not exists_in_kubernetes:
+
+            namespace = candidate
+            break
+
+    if namespace is None:
+
+        raise Exception(
+            "Maximum number of student namespaces (999) reached."
+        )
 
 else:
 
-    next_number = result + 1
-
-namespace = f"student{next_number:03d}"
+    namespace = None
 
 #
-# store account in database
+# store account
 #
 
 cursor.execute(
     """
     INSERT INTO users
-    (username, password, first_name, last_name, namespace)
-    VALUES (?, ?, ?, ?, ?)
+    (
+        username,
+        password,
+        first_name,
+        last_name,
+        namespace,
+        role
+    )
+    VALUES (?, ?, ?, ?, ?, ?)
     """,
     (
         username,
@@ -82,6 +149,7 @@ cursor.execute(
         first_name,
         last_name,
         namespace,
+        role,
     ),
 )
 
@@ -89,40 +157,49 @@ connection.commit()
 connection.close()
 
 #
-# create Kubernetes namespace
+# student provisioning
 #
 
-print(f"\nCreating namespace {namespace}...")
+if role == "student":
 
-subprocess.run(
-    [
-        "kubectl",
-        "create",
-        "namespace",
-        namespace,
-    ],
-    check=True,
-)
+    print(f"\nCreating namespace {namespace}...")
 
-#
-# deploy workpods
-#
+    subprocess.run(
+        [
+            "kubectl",
+            "create",
+            "namespace",
+            namespace,
+        ],
+        check=True,
+    )
 
-print("Deploying workpods...")
+    print("Deploying workpods...")
 
-os.environ["NAMESPACE"] = namespace
+    os.environ["NAMESPACE"] = namespace
 
-subprocess.run(
-    "envsubst < ../manifests/workpod-template.yaml | kubectl apply -f -",
-    shell=True,
-    check=True,
-)
+    subprocess.run(
+        "envsubst < ../manifests/workpod-template.yaml | kubectl apply -f -",
+        shell=True,
+        check=True,
+    )
 
-print()
-print("===================================")
-print(" Account created successfully!")
-print("===================================")
-print(f"Username : {username}")
-print(f"Name     : {first_name} {last_name}")
-print(f"Namespace: {namespace}")
-print("4 Workpods deployed successfully.")
+    print()
+    print("===================================")
+    print(" Student account created!")
+    print("===================================")
+    print(f"Username : {username}")
+    print(f"Name     : {first_name} {last_name}")
+    print(f"Namespace: {namespace}")
+    print("4 Workpods deployed successfully.")
+
+else:
+
+    print()
+    print("===================================")
+    print(" Administrator account created!")
+    print("===================================")
+    print(f"Username : {username}")
+    print(f"Name     : {first_name} {last_name}")
+    print("No namespace assigned.")
+    print("No Workpods deployed.")

@@ -90,7 +90,11 @@ def signin():
         session["username"] = user["username"]
         session["first_name"] = user["first_name"]
         session["last_name"] = user["last_name"]
+        session["role"] = user["role"]
         session["namespace"] = user["namespace"]
+
+        if user["role"] == "admin":
+            return redirect(url_for("admin_dashboard"))
 
         return redirect(url_for("dashboard"))
 
@@ -159,14 +163,6 @@ def websocket(ws, pod):
 
         child.send(data)
 
-
-if __name__ == "__main__":
-    app.run(
-        host="0.0.0.0",
-        port=5000,
-        debug=True
-    )
-
 @app.route("/api/pods")
 def api_pods():
 
@@ -176,3 +172,25 @@ def api_pods():
     pods = get_student_pods(session["namespace"])
 
     return {"pods": pods}
+
+@app.route("/admin")
+def admin_dashboard():
+
+    if not session.get("logged_in"):
+        return redirect(url_for("login"))
+
+    if session.get("role") != "admin":
+        return redirect(url_for("dashboard"))
+
+    return render_template(
+        "admin.html",
+        username=session["username"],
+        first_name=session["first_name"],
+    )
+
+if __name__ == "__main__":
+    app.run(
+        host="0.0.0.0",
+        port=5000,
+        debug=True
+    )

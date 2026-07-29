@@ -12,7 +12,7 @@ class TerminalManager:
 
         print(f"Opening terminal for {self.namespace}/{self.pod}")
 
-        pod_name = self.pod.replace("vm", "Pod")
+        pod_name = self.pod.replace("vm", "vm")
 
         prompt = f"{self.username}@{pod_name}:\\w\\$ "
 

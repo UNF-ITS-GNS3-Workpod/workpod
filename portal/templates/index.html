@@ -230,17 +230,17 @@
 
             transition:.25s;
 
-            box:shadow:0 0 15px rgba(0,0,0,.25);
+            box-shadow:0 0 15px rgba(0,0,0,.25);
 
         }
 
         .logout-btn:hover{
 
-        background:#1d4ed8;
+            background:#1d4ed8;
 
-        color:white;
+            color:white;
 
-        transform:translateY(-3px);
+            transform:translateY(-3px);
 
         }
 
@@ -276,7 +276,7 @@
 
     <p>
 
-        Select a pod to begin.
+        Select a virtual machine to begin.
 
     </p>
 
@@ -297,7 +297,7 @@
 
             <div class="pod-title">
 
-                {{ pod.name|replace("vm","Pod ") }}
+                {{ pod.name|replace("vm","VM ") }}
 
             </div>
 

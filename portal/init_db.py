@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS users (
     password TEXT NOT NULL,
     first_name TEXT NOT NULL,
     last_name TEXT NOT NULL,
-    namespace TEXT NOT NULL
+    namespace TEXT ,
+
+    role TEXT NOT NULL DEFAULT 'student'
 
 )
 """)
