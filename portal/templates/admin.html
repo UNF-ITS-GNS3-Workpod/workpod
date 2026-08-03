@@ -1,31 +1,846 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
 
-    <title>Administrator Dashboard</title>
+<meta charset="UTF-8">
+
+<title>Administrator Dashboard</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+
+    font-family:Arial, Helvetica, sans-serif;
+    background:#0A233F;
+    color:white;
+    min-height:100vh;
+    padding:40px;
+
+}
+
+.header{
+
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:40px;
+
+}
+
+h1{
+
+    font-size:42px;
+
+}
+
+.logout-btn{
+
+    background:white;
+    color:black;
+
+    text-decoration:none;
+
+    padding:12px 22px;
+
+    border-radius:10px;
+
+    font-weight:bold;
+
+    transition:.25s;
+
+}
+
+.logout-btn:hover{
+
+    background:#1d4ed8;
+    color:white;
+
+}
+
+.add-btn{
+
+    display:inline-block;
+
+    margin-bottom:25px;
+
+    padding:14px 22px;
+
+    background:#1d4ed8;
+
+    color:white;
+
+    text-decoration:none;
+
+    border-radius:10px;
+
+    font-weight:bold;
+
+    transition:.25s;
+
+}
+
+.add-btn:hover{
+
+    transform:translateY(-2px);
+
+    filter:brightness(1.1);
+
+}
+
+table{
+
+    width:100%;
+
+    border-collapse:collapse;
+
+    background:white;
+
+    color:black;
+
+    border-radius:15px;
+
+    overflow:hidden;
+
+}
+
+thead{
+
+    background:#1d4ed8;
+
+    color:white;
+
+}
+
+th{
+
+    padding:18px;
+
+    text-align:left;
+
+}
+
+td{
+
+    padding:18px;
+
+    border-bottom:1px solid #ddd;
+
+}
+
+tbody tr:hover{
+
+    background:#f5f5f5;
+
+}
+
+.action-button{
+
+    display:inline-block;
+
+    padding:8px 12px;
+
+    margin-right:6px;
+
+    border-radius:8px;
+
+    background:#ececec;
+
+    text-decoration:none;
+
+    color:black;
+
+    font-size:14px;
+
+    font-weight:bold;
+
+    transition:.2s;
+
+}
+
+.action-button:hover{
+
+    background:#1d4ed8;
+
+    color:white;
+
+}
+
+.status{
+
+    font-size:18px;
+
+}
+
+.pod-list{
+
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+
+}
+
+.pod-pill{
+
+    display:flex;
+    align-items:center;
+    gap:8px;
+
+    padding:8px 14px;
+
+    border-radius:999px;
+
+    background:#ececec;
+
+    color:black;
+
+    text-decoration:none;
+
+    font-size:14px;
+
+    font-weight:bold;
+
+    cursor:pointer;
+
+    transition:.2s;
+
+}
+
+.pod-pill:hover{
+
+    background:#1d4ed8;
+    color:white;
+
+    transform:translateY(-2px);
+
+}
+
+.status-dot{
+
+    width:10px;
+    height:10px;
+
+    border-radius:50%;
+
+}
+
+.running{
+
+    background:#22c55e;
+
+}
+
+.pending{
+
+    background:#eab308;
+
+}
+
+.error{
+
+    background:#ef4444;
+
+}
+
+/* ---------- MODAL ---------- */
+
+.modal{
+
+    display:none;
+
+    position:fixed;
+
+    inset:0;
+
+    background:rgba(0,0,0,.55);
+
+    justify-content:center;
+
+    align-items:center;
+
+    z-index:999;
+
+}
+
+.modal-content{
+
+    background:white;
+
+    color:black;
+
+    width:520px;
+
+    border-radius:18px;
+
+    padding:30px;
+
+    position:relative;
+
+    box-shadow:0 25px 50px rgba(0,0,0,.35);
+
+}
+
+.close{
+
+    position:absolute;
+
+    top:18px;
+
+    right:22px;
+
+    font-size:28px;
+
+    cursor:pointer;
+
+    font-weight:bold;
+
+}
+
+.modal h2{
+
+    margin-bottom:25px;
+
+}
+
+.modal p{
+
+    color:black;
+
+    margin-bottom:12px;
+
+    font-size:18px;
+
+}
+
+.modal-buttons{
+
+    display:grid;
+
+    grid-template-columns:repeat(2,1fr);
+
+    gap:15px;
+
+    margin-top:30px;
+
+}
+
+.modal-buttons button{
+
+    padding:14px;
+
+    border:none;
+
+    border-radius:10px;
+
+    font-size:16px;
+
+    font-weight:bold;
+
+    cursor:pointer;
+
+    background:#ececec;
+
+    transition:.2s;
+
+}
+
+.modal-buttons button:hover{
+
+    background:#1d4ed8;
+
+    color:white;
+
+}
+
+.modal-input{
+
+    width:100%;
+
+    padding:12px;
+
+    margin-bottom:20px;
+
+    border-radius:8px;
+
+    border:1px solid #ccc;
+
+    font-size:16px;
+
+}
+
+</style>
 
 </head>
 
 <body>
 
-<h1>
+<div class="header">
 
-Administrator Dashboard
+<div>
 
-</h1>
+<h1>Administrator Dashboard</h1>
 
-<p>
+</div>
 
-Welcome, {{ first_name }}.
+<a href="/logout" class="logout-btn">
 
-</p>
+Logout
 
-<p>
+</a>
 
-Student management UI coming soon.
+</div>
 
-</p>
+<button
+class="add-btn"
+onclick="openStudentModal()">
+
++ Add Student
+
+</button>
+
+<table>
+
+<thead>
+
+<tr>
+
+<th>First</th>
+
+<th>Last</th>
+
+<th>Username</th>
+
+<th>Namespace</th>
+
+<th>VMs</th>
+
+<th>Actions</th>
+
+</tr>
+
+</thead>
+
+<tbody>
+
+{% for student in students %}
+
+<tr>
+
+<td>{{ student.first_name }}</td>
+
+<td>{{ student.last_name }}</td>
+
+<td>{{ student.username }}</td>
+
+<td>{{ student.namespace }}</td>
+
+<td>
+
+<div class="pod-list">
+
+{% for pod in student.pods %}
+
+<div
+class="pod-pill"
+
+onclick="openPodModal(
+'{{ student.first_name }} {{ student.last_name }}',
+'{{ student.username }}',
+'{{ student.namespace }}',
+'{{ pod.name|replace('vm','VM ') }}',
+'{{ pod.status }}'
+)">
+
+<span class="status-dot
+{% if pod.status == 'Running' %}
+running
+{% elif pod.status == 'Pending' %}
+pending
+{% else %}
+error
+{% endif %}
+"></span>
+
+{{ pod.name|replace("vm","VM ") }}
+
+</div>
+
+{% endfor %}
+
+</div>
+
+</td>
+
+<td>
+
+<a href="#" class="action-button">Start VMs</a>
+
+<a href="#" class="action-button">Stop VMs</a>
+
+<a href="#" class="action-button">Reset VMs</a>
+
+<a href="#" class="action-button">Delete Account</a>
+
+</td>
+
+</tr>
+
+{% endfor %}
+
+</tbody>
+
+</table>
+
+<div id="studentModal" class="modal">
+
+<div class="modal-content">
+
+<span class="close"
+onclick="closeStudentModal()">
+
+&times;
+
+</span>
+
+<h2>
+
+Create Student Account
+
+</h2>
+
+<p>Username</p>
+
+<input
+id="studentUsername"
+class="modal-input"
+type="text">
+
+<p>Password</p>
+
+<input
+id="studentPassword"
+class="modal-input"
+type="password">
+
+<p>First Name</p>
+
+<input
+id="studentFirstName"
+class="modal-input"
+type="text">
+
+<p>Last Name</p>
+
+<input
+id="studentLastName"
+class="modal-input"
+type="text">
+
+<div class="modal-buttons">
+
+<button onclick="closeStudentModal()">
+
+Cancel
+
+</button>
+
+<button onclick="createStudent()">
+
+Create Student
+
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+<div id="podModal" class="modal">
+
+<div class="modal-content">
+
+<span class="close" onclick="closeModal()">&times;</span>
+
+<h2 id="modalPod"></h2>
+
+<p><strong>Student:</strong> <span id="modalStudent"></span></p>
+
+<p><strong>Username:</strong> <span id="modalUsername"></span></p>
+
+<p><strong>Namespace:</strong> <span id="modalNamespace"></span></p>
+
+<p><strong>Status:</strong> <span id="modalStatus"></span></p>
+
+<div class="modal-buttons">
+
+<button onclick="startVM()">
+    Start VM
+</button>
+
+<button onclick="stopVM()">
+    Stop VM
+</button>
+
+<button onclick="resetVM()">
+    Reset VM
+</button>
+
+<button onclick="destroyVM()">
+    Destroy VM
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+function openStudentModal(){
+
+    document.getElementById("studentModal").style.display="flex";
+
+}
+
+function closeStudentModal(){
+
+    document.getElementById("studentModal").style.display="none";
+
+}
+
+let currentNamespace = "";
+let currentVM = "";
+
+function openPodModal(student, username, namespace, vm, status){
+
+    currentNamespace = namespace;
+    currentVM = vm.toLowerCase().replace("pod ", "vm");
+
+    document.getElementById("modalStudent").innerText = student;
+    document.getElementById("modalUsername").innerText = username;
+    document.getElementById("modalNamespace").innerText = namespace;
+    document.getElementById("modalPod").innerText = vm;
+    document.getElementById("modalStatus").innerText = status;
+
+    document.getElementById("podModal").style.display = "flex";
+
+}
+
+function closeModal(){
+
+    document.getElementById("podModal").style.display = "none";
+
+}
+
+window.onclick = function(event){
+
+    const modal = document.getElementById("podModal");
+
+    if(event.target == modal){
+
+        closeModal();
+
+    }
+
+}
+
+async function startVM(){
+
+    await fetch("/admin/start_vm",{
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+
+            namespace:currentNamespace,
+            vm:currentVM
+
+        })
+
+    });
+
+    closeModal();
+    location.reload();
+
+}
+
+async function stopVM(){
+
+    await fetch("/admin/stop_vm",{
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+
+            namespace:currentNamespace,
+            vm:currentVM
+
+        })
+
+    });
+
+    closeModal();
+    location.reload();
+
+}
+
+async function resetVM(){
+
+    const confirmReset = confirm(
+        "Please make sure all work has been saved before resetting this VM.\n\nContinue?"
+    );
+
+    if(!confirmReset){
+
+        return;
+
+    }
+
+    await fetch("/admin/reset_vm",{
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+
+            namespace:currentNamespace,
+            vm:currentVM
+
+        })
+
+    });
+
+    closeModal();
+    location.reload();
+
+}
+
+async function destroyVM(){
+
+    const confirmDestroy = confirm(
+        "Are you sure you want to permanently destroy this VM?"
+    );
+
+    if(!confirmDestroy){
+
+        return;
+
+    }
+
+    await fetch("/admin/destroy_vm",{
+
+        method:"POST",
+
+        headers:{
+            "Content-Type":"application/json"
+        },
+
+        body:JSON.stringify({
+
+            namespace:currentNamespace,
+            vm:currentVM
+
+        })
+
+    });
+
+    closeModal();
+    location.reload();
+
+}
+
+async function createStudent(){
+
+    const username =
+        document.getElementById("studentUsername").value.trim();
+
+    const password =
+        document.getElementById("studentPassword").value;
+
+    const first_name =
+        document.getElementById("studentFirstName").value.trim();
+
+    const last_name =
+        document.getElementById("studentLastName").value.trim();
+
+    if(
+        !username ||
+        !password ||
+        !first_name ||
+        !last_name
+    ){
+
+        alert("Please complete all fields.");
+
+        return;
+
+    }
+
+    const response = await fetch(
+
+        "/admin/create_student",
+
+        {
+
+            method:"POST",
+
+            headers:{
+
+                "Content-Type":"application/json"
+
+            },
+
+            body:JSON.stringify({
+
+                username,
+                password,
+                first_name,
+                last_name,
+
+            }),
+
+        }
+
+    );
+
+    const result = await response.json();
+
+    if(result.success){
+
+        closeStudentModal();
+
+        location.reload();
+
+    }
+
+    else{
+
+        alert(result.error || "Unable to create student.");
+
+    }
+
+}
+
+</script>
 
 </body>
 

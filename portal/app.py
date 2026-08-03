@@ -1,3 +1,4 @@
+from account_utils import create_student
 from flask import (
     Flask,
     render_template,
@@ -5,14 +6,17 @@ from flask import (
     redirect,
     url_for,
     session,
+    jsonify,
 )
 from flask_sock import Sock
 from terminal import TerminalManager
+
 import threading
 import time
 from database import get_connection
 import subprocess
 import json
+import os
 
 app = Flask(__name__)
 app.secret_key = "change-this-later-dani"
@@ -51,6 +55,119 @@ def get_student_pods(namespace):
         )
 
     return pods
+
+def start_vm(namespace, vm):
+
+    os.environ["NAMESPACE"] = namespace
+    os.environ["VM"] = vm
+
+    subprocess.run(
+        """
+        envsubst '$NAMESPACE $VM' < ../manifests/single-vm-template.yaml | kubectl apply -f -
+        """,
+        shell=True,
+        check=True,
+    )
+
+
+def stop_vm(namespace, vm):
+
+    subprocess.run(
+        [
+            "kubectl",
+            "delete",
+            "pod",
+            vm,
+            "-n",
+            namespace,
+            "--ignore-not-found",
+        ],
+        check=True,
+    )
+
+
+def reset_vm(namespace, vm):
+
+    stop_vm(namespace, vm)
+
+    start_vm(namespace, vm)
+
+
+def destroy_vm(namespace, vm):
+
+    stop_vm(namespace, vm)
+
+@app.post("/admin/create_student")
+def admin_create_student():
+
+    if session.get("role") != "admin":
+        return "",403
+
+    try:
+
+        data = request.get_json()
+
+        namespace = create_student(
+
+            data["username"],
+            data["password"],
+            data["first_name"],
+            data["last_name"],
+
+        )
+
+        return jsonify(
+
+            success=True,
+            namespace=namespace,
+
+        )
+
+    except Exception as e:
+
+        return jsonify(
+
+            success=False,
+            error=str(e),
+
+        ),400
+
+def get_all_student_status():
+
+    connection = get_connection()
+
+    students = connection.execute(
+        """
+        SELECT
+            first_name,
+            last_name,
+            username,
+            namespace
+        FROM users
+        WHERE role = 'student'
+        ORDER BY last_name, first_name
+        """
+    ).fetchall()
+
+    connection.close()
+
+    results = []
+
+    for student in students:
+
+        pods = get_student_pods(student["namespace"])
+
+        results.append(
+            {
+                "first_name": student["first_name"],
+                "last_name": student["last_name"],
+                "username": student["username"],
+                "namespace": student["namespace"],
+                "pods": pods,
+            }
+        )
+
+    return results
 
 @app.route("/")
 def login():
@@ -182,11 +299,76 @@ def admin_dashboard():
     if session.get("role") != "admin":
         return redirect(url_for("dashboard"))
 
+    students = get_all_student_status()
+
     return render_template(
         "admin.html",
-        username=session["username"],
         first_name=session["first_name"],
+        students=students,
     )
+
+@app.post("/admin/start_vm")
+def admin_start_vm():
+
+    if session.get("role") != "admin":
+        return "", 403
+
+    data = request.get_json()
+
+    start_vm(
+        data["namespace"],
+        data["vm"],
+    )
+
+    return jsonify(success=True)
+
+
+@app.post("/admin/stop_vm")
+def admin_stop_vm():
+
+    if session.get("role") != "admin":
+        return "", 403
+
+    data = request.get_json()
+
+    stop_vm(
+        data["namespace"],
+        data["vm"],
+    )
+
+    return jsonify(success=True)
+
+
+@app.post("/admin/reset_vm")
+def admin_reset_vm():
+
+    if session.get("role") != "admin":
+        return "", 403
+
+    data = request.get_json()
+
+    reset_vm(
+        data["namespace"],
+        data["vm"],
+    )
+
+    return jsonify(success=True)
+
+
+@app.post("/admin/destroy_vm")
+def admin_destroy_vm():
+
+    if session.get("role") != "admin":
+        return "", 403
+
+    data = request.get_json()
+
+    destroy_vm(
+        data["namespace"],
+        data["vm"],
+    )
+
+    return jsonify(success=True)
 
 if __name__ == "__main__":
     app.run(
