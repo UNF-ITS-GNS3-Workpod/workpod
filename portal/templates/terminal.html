@@ -260,6 +260,17 @@
 
     {% endfor %}
 
+    <!-- GNS3 TAB -->
+
+    <a
+        href="#"
+        class="pod-tab"
+        onclick="comingSoon(event)">
+
+        GNS3
+
+    </a>
+
 </div>
 
 <div id="terminal"></div>
@@ -267,6 +278,14 @@
 <script>
 
     const POD_NAME = "{{ pod }}";
+
+    function comingSoon(event){
+
+        event.preventDefault();
+
+        alert("GNS3 integration coming soon!");
+
+    }
 
 </script>
 

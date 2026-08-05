@@ -125,7 +125,7 @@ def create_student(
     os.environ["NAMESPACE"] = namespace
 
     subprocess.run(
-        "envsubst < ../manifests/workpod-template.yaml | kubectl apply -f -",
+        "envsubst < /app/manifests/workpod-template.yaml | kubectl apply -f -",
         shell=True,
         check=True,
     )

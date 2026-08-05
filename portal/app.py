@@ -145,7 +145,7 @@ def get_all_student_status():
             namespace
         FROM users
         WHERE role = 'student'
-        ORDER BY last_name, first_name
+        ORDER BY namespace ASC
         """
     ).fetchall()
 
