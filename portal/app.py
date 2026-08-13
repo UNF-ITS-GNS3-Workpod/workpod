@@ -17,10 +17,79 @@ from database import get_connection
 import subprocess
 import json
 import os
+import requests
 
 app = Flask(__name__)
 app.secret_key = "change-this-later-dani"
 sock = Sock(app)
+
+#
+# gns3 config
+#
+GNS3_URL = os.environ.get(
+    "GNS3_URL",
+    "http://host.docker.internal:3080"
+)
+
+GNS3_USERNAME = os.environ.get(
+    "GNS3_USERNAME",
+    "admin"
+)
+
+GNS3_PASSWORD = os.environ.get(
+    "GNS3_PASSWORD"
+)
+
+
+def gns3_request(method, endpoint, **kwargs):
+
+    if not GNS3_PASSWORD:
+
+        raise Exception(
+            "GNS3_PASSWORD environment variable is not configured."
+        )
+
+    url = f"{GNS3_URL}{endpoint}"
+
+    response = requests.request(
+        method,
+        url,
+        auth=(GNS3_USERNAME, GNS3_PASSWORD),
+        timeout=10,
+        **kwargs
+    )
+
+    response.raise_for_status()
+
+    if response.content:
+
+        return response.json()
+
+    return None
+
+
+def get_gns3_projects():
+
+    return gns3_request(
+        "GET",
+        "/v2/projects"
+    )
+
+
+def get_gns3_project(project_id):
+
+    return gns3_request(
+        "GET",
+        f"/v2/projects/{project_id}"
+    )
+
+
+def get_gns3_project_nodes(project_id):
+
+    return gns3_request(
+        "GET",
+        f"/v2/projects/{project_id}/nodes"
+    )
 
 def get_student_pods(namespace):
 
@@ -289,6 +358,28 @@ def api_pods():
     pods = get_student_pods(session["namespace"])
 
     return {"pods": pods}
+
+@app.route("/admin/gns3_test")
+def gns3_test():
+
+    if session.get("role") != "admin":
+        return "", 403
+
+    try:
+
+        projects = get_gns3_projects()
+
+        return jsonify(
+            success=True,
+            projects=projects
+        )
+
+    except Exception as e:
+
+        return jsonify(
+            success=False,
+            error=str(e)
+        ), 500
 
 @app.route("/admin")
 def admin_dashboard():
