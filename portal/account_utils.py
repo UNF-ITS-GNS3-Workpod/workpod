@@ -205,6 +205,79 @@ def create_student(
 
     return namespace
 
+def delete_student(username):
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    student = cursor.execute(
+        """
+        SELECT namespace, gns3_project_id
+        FROM users
+        WHERE username = ?
+          AND role = 'student'
+        """,
+        (username,),
+    ).fetchone()
+
+    if student is None:
+        connection.close()
+        raise Exception("Student account not found.")
+
+    namespace = student["namespace"]
+    gns3_project_id = student["gns3_project_id"]
+
+    #
+    # Delete GNS3 project
+    #
+
+    if gns3_project_id:
+
+        try:
+
+            gns3_request(
+                "DELETE",
+                f"/v2/projects/{gns3_project_id}"
+            )
+
+        except requests.HTTPError as e:
+
+            # If the project is already gone, continue cleanup.
+            if e.response is None or e.response.status_code != 404:
+                connection.close()
+                raise
+
+    #
+    # Delete Kubernetes namespace
+    #
+
+    if namespace:
+
+        subprocess.run(
+            [
+                "kubectl",
+                "delete",
+                "namespace",
+                namespace,
+                "--ignore-not-found",
+            ],
+            check=True,
+        )
+
+    #
+    # Delete database record
+    #
+
+    cursor.execute(
+        """
+        DELETE FROM users
+        WHERE username = ?
+          AND role = 'student'
+        """,
+        (username,),
+    )
+
+    connection.commit()
+    connection.close()
 
 def create_admin(
     username,

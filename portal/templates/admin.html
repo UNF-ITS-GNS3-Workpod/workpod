@@ -485,7 +485,13 @@ error
 
 <a href="#" class="action-button">Reset VMs</a>
 
-<a href="#" class="action-button">Delete Account</a>
+<a
+    href="#"
+    class="action-button"
+    onclick="deleteStudent('{{ student.username }}'); return false;"
+>
+    Delete Account
+</a>
 
 </td>
 
@@ -835,6 +841,51 @@ async function createStudent(){
     else{
 
         alert(result.error || "Unable to create student.");
+
+    }
+
+}
+
+async function deleteStudent(username){
+
+    const confirmed = confirm(
+        `Delete student account "${username}"?\n\n` +
+        `This will delete their GNS3 project, Kubernetes namespace, ` +
+        `VMs, and account.`
+    );
+
+    if(!confirmed){
+        return;
+    }
+
+    const response = await fetch(
+        "/admin/delete_student",
+        {
+            method:"POST",
+
+            headers:{
+                "Content-Type":"application/json"
+            },
+
+            body:JSON.stringify({
+                username: username
+            })
+        }
+    );
+
+    const result = await response.json();
+
+    if(result.success){
+
+        location.reload();
+
+    }
+    else{
+
+        alert(
+            result.error ||
+            "Unable to delete student."
+        );
 
     }
 

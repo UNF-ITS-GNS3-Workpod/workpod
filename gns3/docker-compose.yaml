@@ -1,0 +1,17 @@
+version: "3.8"
+
+services:
+  gns3:
+    image: ghcr.io/gns3/gns3server:latest
+    container_name: gns3-server
+
+    privileged: true
+
+    ports:
+      - "3080:3080"
+
+    volumes:
+      - ./data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+
+    restart: unless-stopped

@@ -23,9 +23,6 @@ RUN mkdir -p /app/manifests
 
 COPY manifests/workpod-template.yaml /app/manifests/workpod-template.yaml
 
-RUN mkdir -p /app/manifests
-COPY ../manifests/workpod-template.yaml /app/manifests/workpod-template.yaml
-
 ENV PYTHONUNBUFFERED=1
 
 EXPOSE 5000

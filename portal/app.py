@@ -1,4 +1,4 @@
-from account_utils import create_student
+from account_utils import create_student, delete_student
 from flask import (
     Flask,
     render_template,
@@ -29,6 +29,11 @@ sock = Sock(app)
 GNS3_URL = os.environ.get(
     "GNS3_URL",
     "http://host.docker.internal:3080"
+)
+
+GNS3_BROWSER_URL = os.environ.get(
+    "GNS3_BROWSER_URL",
+    "http://10.11.39.188:3080"
 )
 
 GNS3_USERNAME = os.environ.get(
@@ -200,6 +205,31 @@ def admin_create_student():
             error=str(e),
 
         ),400
+
+@app.post("/admin/delete_student")
+def admin_delete_student():
+
+    if session.get("role") != "admin":
+        return "", 403
+
+    try:
+
+        data = request.get_json()
+
+        username = data["username"]
+
+        delete_student(username)
+
+        return jsonify(
+            success=True
+        )
+
+    except Exception as e:
+
+        return jsonify(
+            success=False,
+            error=str(e)
+        ), 400
 
 def get_all_student_status():
 
@@ -380,6 +410,78 @@ def gns3_test():
             success=False,
             error=str(e)
         ), 500
+
+@app.route("/api/my_gns3_project")
+def my_gns3_project():
+
+    if not session.get("logged_in"):
+        return {"error": "Unauthorized"}, 401
+
+    connection = get_connection()
+
+    student = connection.execute(
+        """
+        SELECT
+            username,
+            gns3_project_id
+        FROM users
+        WHERE username = ?
+        """,
+        (session["username"],),
+    ).fetchone()
+
+    connection.close()
+
+    if not student:
+        return {"error": "User not found"}, 404
+
+    if not student["gns3_project_id"]:
+        return {
+            "error": "No GNS3 project assigned."
+        }, 404
+
+    project = get_gns3_project(
+        student["gns3_project_id"]
+    )
+
+    return jsonify(
+        success=True,
+        project=project
+    )
+
+@app.route("/my_gns3")
+def my_gns3():
+
+    if not session.get("logged_in"):
+        return redirect(url_for("login"))
+
+    connection = get_connection()
+
+    student = connection.execute(
+        """
+        SELECT gns3_project_id
+        FROM users
+        WHERE username = ?
+        """,
+        (session["username"],),
+    ).fetchone()
+
+    connection.close()
+
+    if not student:
+        return "User not found.", 404
+
+    if not student["gns3_project_id"]:
+        return "No GNS3 project assigned.", 404
+
+    project_id = student["gns3_project_id"]
+
+    gns3_web_url = (
+        f"{GNS3_BROWSER_URL}"
+        f"/static/web-ui/server/1/project/{project_id}"
+    )
+
+    return redirect(gns3_web_url)
 
 @app.route("/admin")
 def admin_dashboard():

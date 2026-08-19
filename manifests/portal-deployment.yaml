@@ -23,5 +23,40 @@ spec:
         image: workpod-management-portal:v1.0
         imagePullPolicy: Never
 
+        env:
+        - name: GNS3_URL
+          value: "http://host.docker.internal:3080"
+
+        - name: GNS3_BROWSER_URL
+          value: "http://10.11.39.188:3080"
+
+        - name: GNS3_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: gns3-credentials
+              key: username
+
+        - name: GNS3_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: gns3-credentials
+              key: password
+
+        - name: GNS3_TEMPLATE_PROJECT_ID
+          valueFrom:
+            secretKeyRef:
+              name: gns3-credentials
+              key: template-project-id
+
         ports:
         - containerPort: 5000
+
+        volumeMounts:
+        - name: database
+          mountPath: /app/workpods.db
+          subPath: workpods.db
+
+      volumes:
+      - name: database
+        persistentVolumeClaim:
+          claimName: workpod-portal-db
