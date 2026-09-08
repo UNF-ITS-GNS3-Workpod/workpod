@@ -299,6 +299,82 @@
 
         }
 
+        /* GNS3 PASSWORD MODAL */
+
+.modal-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.65);
+    align-items:center;
+    justify-content:center;
+    z-index:1000;
+}
+
+.modal-overlay.show{
+    display:flex;
+}
+
+.gns3-modal{
+    width:400px;
+    max-width:90%;
+    background:white;
+    color:#111;
+    padding:30px;
+    border-radius:16px;
+    box-shadow:0 0 30px rgba(0,0,0,.45);
+}
+
+.gns3-modal h2{
+    margin-bottom:12px;
+}
+
+.gns3-modal p{
+    margin-bottom:20px;
+    color:#444;
+}
+
+.gns3-modal input{
+    width:100%;
+    padding:12px;
+    border:1px solid #bbb;
+    border-radius:8px;
+    font-size:16px;
+    margin-bottom:18px;
+}
+
+.modal-buttons{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+}
+
+.modal-btn{
+    border:none;
+    padding:10px 18px;
+    border-radius:8px;
+    font-size:15px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.cancel-btn{
+    background:#ddd;
+    color:#222;
+}
+
+.continue-btn{
+    background:#1d4ed8;
+    color:white;
+}
+
+.gns3-error{
+    display:none;
+    color:#dc2626;
+    margin-bottom:15px;
+    font-size:14px;
+}
+
     </style>
 
 </head>
@@ -381,7 +457,7 @@
 
         {% endfor %}
 
-        <a href=" {{ url_for('my_gns3') }}" class="gns3-button">
+        <a href="#" class="gns3-button" onclick="openGNS3Modal(event)">
 
             <div class="gns3-title">
 
@@ -400,6 +476,8 @@
     </div>
 
 </div>
+
+{% include "gns3_modal.html" %}
 
 <script>
 
@@ -453,6 +531,44 @@ async function updatePods() {
 }
 
 setInterval(updatePods, 5000);
+
+</script>
+
+<script>
+
+    function openGNS3Modal(event){
+
+        event.preventDefault();
+
+        const modal = document.getElementById("gns3Modal");
+        const password = document.getElementById("gns3Password");
+
+        modal.classList.add("show");
+
+        password.value = "";
+        password.focus();
+
+    }
+
+    function closeGNS3Modal(){
+
+        document
+            .getElementById("gns3Modal")
+            .classList.remove("show");
+
+    }
+
+    document
+        .getElementById("gns3Modal")
+        .addEventListener("click", function(event){
+
+            if(event.target === this){
+
+                closeGNS3Modal();
+
+            }
+
+        });
 
 </script>
 

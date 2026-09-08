@@ -7,6 +7,7 @@ from flask import (
     url_for,
     session,
     jsonify,
+    Response,
 )
 from flask_sock import Sock
 from terminal import TerminalManager
@@ -18,8 +19,10 @@ import subprocess
 import json
 import os
 import requests
+import base64
+import websocket
 
-app = Flask(__name__)
+app = Flask(__name__, static_url_path="/portal-static",)
 app.secret_key = "change-this-later-dani"
 sock = Sock(app)
 
@@ -29,11 +32,6 @@ sock = Sock(app)
 GNS3_URL = os.environ.get(
     "GNS3_URL",
     "http://host.docker.internal:3080"
-)
-
-GNS3_BROWSER_URL = os.environ.get(
-    "GNS3_BROWSER_URL",
-    "http://10.11.39.188:3080"
 )
 
 GNS3_USERNAME = os.environ.get(
@@ -72,6 +70,89 @@ def gns3_request(method, endpoint, **kwargs):
 
     return None
 
+def gns3_proxy_request(path):
+    """
+    Proxy an HTTP request from the student's browser to the private GNS3 server.
+    """
+
+    if not session.get("logged_in"):
+        return Response("Unauthorized", status=401)
+
+    if not session.get("gns3_authorized"):
+        return Response("GNS3 authorization required", status=403)
+
+    if session.get("gns3_authorized_user") != session.get("username"):
+        return Response("Forbidden", status=403)
+
+    connection = get_connection()
+
+    student = connection.execute(
+        """
+        SELECT gns3_project_id
+        FROM users
+        WHERE username = ?
+        """,
+        (session["username"],),
+    ).fetchone()
+
+    connection.close()
+
+    if not student or not student["gns3_project_id"]:
+        return Response("No GNS3 project assigned", status=404)
+
+    project_id = student["gns3_project_id"]
+
+    # prevent a student from requesting another student's project.
+    if f"/project/{project_id}" not in f"/{path}":
+        if "/project/" in f"/{path}":
+            return Response("Forbidden", status=403)
+
+    target_url = f"{GNS3_URL}/{path}"
+
+    try:
+        upstream = requests.request(
+            method=request.method,
+            url=target_url,
+            headers={
+                key: value
+                for key, value in request.headers
+                if key.lower() not in {
+                    "host",
+                    "content-length",
+                }
+            },
+            data=request.get_data(),
+            params=request.args,
+            auth=(GNS3_USERNAME, GNS3_PASSWORD),
+            allow_redirects=False,
+            timeout=30,
+        )
+
+    except requests.RequestException as error:
+        print("GNS3 proxy error:", error)
+        return Response(
+            "Unable to reach GNS3.",
+            status=502,
+        )
+
+    excluded_headers = {
+        "content-encoding",
+        "content-length",
+        "transfer-encoding",
+        "connection",
+    }
+
+    response_headers = [
+        (key, value)
+        for key, value in upstream.headers.items()
+        if key.lower() not in excluded_headers
+    ]
+
+    return Response(
+        upstream.content,
+        status=upstream.status_code,
+        headers=response_headers,
+    )
 
 def get_gns3_projects():
 
@@ -449,11 +530,59 @@ def my_gns3_project():
         project=project
     )
 
-@app.route("/my_gns3")
-def my_gns3():
+@app.route("/gns3_access", methods=["POST"])
+def gns3_access():
 
     if not session.get("logged_in"):
         return redirect(url_for("login"))
+
+    password = request.form.get("password", "")
+    pod = request.form.get("pod", "")
+
+    connection = get_connection()
+
+    student = connection.execute(
+        """
+        SELECT username, password, gns3_project_id
+        FROM users
+        WHERE username = ?
+        """,
+        (session["username"],),
+    ).fetchone()
+
+    connection.close()
+
+    if not student:
+        return redirect(url_for("login"))
+
+    if password != student["password"]:
+        if pod:
+            return redirect(url_for("terminal", pod=pod))
+
+        return redirect(url_for("dashboard"))
+
+    if not student["gns3_project_id"]:
+        return "No GNS3 project assigned.", 404
+
+    session["gns3_authorized"] = True
+    session["gns3_authorized_user"] = student["username"]
+
+    return redirect(url_for("my_gns3"))
+
+@app.route("/gns3")
+def gns3_proxy_root():
+    return redirect(url_for("my_gns3"))
+
+@app.route("/my_gns3")
+def my_gns3():
+    if not session.get("logged_in"):
+        return redirect(url_for("login"))
+
+    if not session.get("gns3_authorized"):
+        return redirect(url_for("dashboard"))
+
+    if session.get("gns3_authorized_user") != session.get("username"):
+        return "Forbidden", 403
 
     connection = get_connection()
 
@@ -476,12 +605,17 @@ def my_gns3():
 
     project_id = student["gns3_project_id"]
 
-    gns3_web_url = (
-        f"{GNS3_BROWSER_URL}"
+    browser_host = request.host.split(":")[0]
+
+    if browser_host in {"localhost", "127.0.0.1"}:
+        gns3_browser_host = "127.0.0.1"
+    else:
+        gns3_browser_host = browser_host
+
+    return redirect(
+        f"http://{gns3_browser_host}:3080"
         f"/static/web-ui/server/1/project/{project_id}"
     )
-
-    return redirect(gns3_web_url)
 
 @app.route("/admin")
 def admin_dashboard():
@@ -562,6 +696,370 @@ def admin_destroy_vm():
     )
 
     return jsonify(success=True)
+
+def get_authorized_gns3_project_id():
+    """Return the logged-in student's assigned GNS3 project ID."""
+    if not session.get("logged_in"):
+        return None
+
+    if not session.get("gns3_authorized"):
+        return None
+
+    if session.get("gns3_authorized_user") != session.get("username"):
+        return None
+
+    connection = get_connection()
+    student = connection.execute(
+        """
+        SELECT gns3_project_id
+        FROM users
+        WHERE username = ?
+        """,
+        (session["username"],),
+    ).fetchone()
+    connection.close()
+
+    if not student:
+        return None
+
+    return student["gns3_project_id"]
+
+
+def gns3_api_path_allowed(path, project_id):
+    """
+    Limit the browser-facing GNS3 API to the student's own project.
+
+    The Web UI needs a few server/compute endpoints, but project data and
+    project mutations must stay inside the student's assigned project.
+    """
+    if not project_id:
+        return False
+
+    normalized = path.strip("/")
+
+    # The Web UI may ask for the project list. Return only the student's
+    # project rather than exposing every student's project.
+    if normalized == "projects":
+        return request.method == "GET"
+
+    if normalized.startswith("projects/"):
+        parts = normalized.split("/")
+        if len(parts) >= 2:
+            requested_project_id = parts[1]
+            return requested_project_id == project_id
+
+    # These are server/compute endpoints used by the GNS3 Web UI.
+    # Project-specific mutations still have the project ID in their path
+    # and are checked above.
+    allowed_prefixes = (
+        "version",
+        "computes",
+        "compute/capabilities",
+        "compute/notifications",
+        "compute/projects/" + project_id,
+        "templates",
+        "symbols",
+        "settings",
+    )
+
+    return normalized.startswith(allowed_prefixes)
+
+
+def rewrite_gns3_web_response(body, content_type):
+    """
+    Make the bundled GNS3 Web UI use the portal as its API/WebSocket origin.
+
+    GNS3 2.2's bundled Web UI can contain localhost:3080 URLs. If those
+    remain unchanged, the student's browser bypasses Flask and talks
+    directly to GNS3.
+    """
+    if not body:
+        return body
+
+    content_type = (content_type or "").lower()
+    if not any(
+        content_type.startswith(prefix)
+        for prefix in (
+            "text/html",
+            "text/javascript",
+            "application/javascript",
+            "application/x-javascript",
+            "text/css",
+        )
+    ):
+        return body
+
+    try:
+        text = body.decode("utf-8")
+    except UnicodeDecodeError:
+        return body
+
+    portal_origin = request.host_url.rstrip("/")
+
+    replacements = {
+        "http://127.0.0.1:3080": portal_origin,
+        "http://localhost:3080": portal_origin,
+        "ws://127.0.0.1:3080": portal_origin.replace("http://", "ws://").replace(
+            "https://", "wss://"
+        ),
+        "ws://localhost:3080": portal_origin.replace("http://", "ws://").replace(
+            "https://", "wss://"
+        ),
+        "https://127.0.0.1:3080": portal_origin,
+        "https://localhost:3080": portal_origin,
+        "wss://127.0.0.1:3080": portal_origin.replace("http://", "ws://").replace(
+            "https://", "wss://"
+        ),
+        "wss://localhost:3080": portal_origin.replace("http://", "ws://").replace(
+            "https://", "wss://"
+        ),
+    }
+
+    for old, new in replacements.items():
+        text = text.replace(old, new)
+
+    return text.encode("utf-8")
+
+
+@app.route(
+    "/static/web-ui/<path:path>",
+    methods=["GET", "OPTIONS"],
+)
+def gns3_static_proxy(path):
+    project_id = get_authorized_gns3_project_id()
+
+    if not project_id:
+        if not session.get("logged_in"):
+            return Response("Unauthorized", status=401)
+        return Response("GNS3 authorization required", status=403)
+
+    target_url = f"{GNS3_URL}/static/web-ui/{path}"
+
+    try:
+        upstream = requests.get(
+            target_url,
+            auth=(GNS3_USERNAME, GNS3_PASSWORD),
+            headers={"Accept-Encoding": "identity"},
+            timeout=30,
+        )
+    except requests.RequestException as error:
+        print("GNS3 static proxy error:", error)
+        return Response("Unable to reach GNS3.", status=502)
+
+    content_type = upstream.headers.get(
+        "Content-Type",
+        "application/octet-stream",
+    )
+    body = rewrite_gns3_web_response(upstream.content, content_type)
+
+    response_headers = {
+        key: value
+        for key, value in upstream.headers.items()
+        if key.lower()
+        not in {
+            "content-encoding",
+            "content-length",
+            "transfer-encoding",
+            "connection",
+        }
+    }
+
+    return Response(
+        body,
+        status=upstream.status_code,
+        headers=response_headers,
+        content_type=content_type,
+    )
+
+@app.route(
+    "/v2/<path:path>",
+    methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]
+)
+def gns3_api_proxy(path):
+    if not session.get("logged_in"):
+        return Response("Unauthorized", status=401)
+
+    if not session.get("gns3_authorized"):
+        return Response("GNS3 authorization required", status=403)
+
+    if session.get("gns3_authorized_user") != session.get("username"):
+        return Response("Forbidden", status=403)
+
+    connection = get_connection()
+
+    student = connection.execute(
+        """
+        SELECT gns3_project_id
+        FROM users
+        WHERE username = ?
+        """,
+        (session["username"],),
+    ).fetchone()
+
+    connection.close()
+
+    if not student or not student["gns3_project_id"]:
+        return Response("No GNS3 project assigned", status=404)
+
+    project_id = student["gns3_project_id"]
+
+    # ---------------------------------------------------------
+    # IMPORTANT:
+    # GNS3 Web UI calls /v2/projects when it loads.
+    # Return ONLY this student's project.
+    # ---------------------------------------------------------
+    if request.method == "GET" and path == "projects":
+        try:
+            project = gns3_request(
+                "GET",
+                f"/v2/projects/{project_id}",
+            )
+
+            return jsonify([project])
+
+        except requests.RequestException as error:
+            print("GNS3 project lookup error:", error)
+            return Response(
+                "Unable to load GNS3 project.",
+                status=502,
+            )
+
+    # Prevent access to another project's API endpoint.
+    if path.startswith("projects/"):
+        requested_project_id = path.split("/")[1]
+
+        if requested_project_id != project_id:
+            return Response("Forbidden", status=403)
+
+    target_url = f"{GNS3_URL}/v2/{path}"
+
+    try:
+        upstream = requests.request(
+            method=request.method,
+            url=target_url,
+            headers={
+                key: value
+                for key, value in request.headers
+                if key.lower() not in {
+                    "host",
+                    "content-length",
+                }
+            },
+            data=request.get_data(),
+            params=request.args,
+            auth=(GNS3_USERNAME, GNS3_PASSWORD),
+            allow_redirects=False,
+            timeout=30,
+        )
+
+    except requests.RequestException as error:
+        print("GNS3 API proxy error:", error)
+
+        return Response(
+            "Unable to reach GNS3.",
+            status=502,
+        )
+
+    excluded_headers = {
+        "content-encoding",
+        "content-length",
+        "transfer-encoding",
+        "connection",
+    }
+
+    response_headers = [
+        (key, value)
+        for key, value in upstream.headers.items()
+        if key.lower() not in excluded_headers
+    ]
+
+    return Response(
+        upstream.content,
+        status=upstream.status_code,
+        headers=response_headers,
+    )
+
+@sock.route("/v2/<path:path>")
+def gns3_websocket_proxy(ws, path):
+    """
+    Proxy GNS3 Web UI WebSocket traffic through the authenticated portal.
+
+    This is required because requests-based HTTP proxying cannot carry the
+    live notification WebSockets used by GNS3.
+    """
+    project_id = get_authorized_gns3_project_id()
+
+    if not project_id:
+        try:
+            ws.close()
+        except Exception:
+            pass
+        return
+
+    normalized = path.strip("/")
+
+    if not gns3_api_path_allowed(normalized, project_id):
+        try:
+            ws.close()
+        except Exception:
+            pass
+        return
+
+    scheme = "wss" if GNS3_URL.startswith("https://") else "ws"
+    gns3_base = GNS3_URL.split("://", 1)[1].rstrip("/")
+    upstream_url = f"{scheme}://{gns3_base}/v2/{normalized}"
+
+    auth_value = base64.b64encode(
+        f"{GNS3_USERNAME}:{GNS3_PASSWORD}".encode()
+    ).decode()
+
+    upstream = None
+
+    try:
+        upstream = websocket.create_connection(
+            upstream_url,
+            timeout=30,
+            origin=request.host_url.rstrip("/"),
+            header=[
+                f"Authorization: Basic {auth_value}",
+            ],
+        )
+
+        def portal_to_gns3():
+            try:
+                while True:
+                    message = ws.receive()
+                    if message is None:
+                        break
+                    upstream.send(message)
+            except Exception:
+                pass
+
+        threading.Thread(
+            target=portal_to_gns3,
+            daemon=True,
+        ).start()
+
+        while True:
+            message = upstream.recv()
+            if message is None:
+                break
+            ws.send(message)
+
+    except Exception as error:
+        print("GNS3 WebSocket proxy error:", error)
+    finally:
+        try:
+            if upstream is not None:
+                upstream.close()
+        except Exception:
+            pass
+
+        try:
+            ws.close()
+        except Exception:
+            pass
+
 
 if __name__ == "__main__":
     app.run(
