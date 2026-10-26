@@ -43,6 +43,8 @@ Type
 * SSO is not implemented.
 ### Future Improvements
 * Web-based admin account creation
+* Monitoring feature for admin dashboard (monitor CPU, memory, pod status, etc.)
+* Audit logs for admin dashboard (login history, terminal sessions, errors, etc.)
 
 ## Project Status
 Type
