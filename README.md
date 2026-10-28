@@ -11,8 +11,6 @@ Web-based environment for managing isolated student workspaces using Kubernetes.
 * GNS3 integration for network lab environments
 * Web-based, isolated terminals
 
-## Architecture
-
 ## Technology Stack
 * Python and Flask
 * SQLite
