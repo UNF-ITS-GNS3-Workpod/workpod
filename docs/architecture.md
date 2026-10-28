@@ -6,3 +6,4 @@
 
 ## Admin Dashboard Workflow
 ![Admin Dashboard Architecture](AdminDashboardArchitecture.png)
+*Some admin features not shown above.*
