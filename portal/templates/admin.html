@@ -453,7 +453,7 @@ onclick="openPodModal(
 '{{ student.first_name }} {{ student.last_name }}',
 '{{ student.username }}',
 '{{ student.namespace }}',
-'{{ pod.name|replace('vm','VM ') }}',
+'{{ pod.name }}',
 '{{ pod.status }}'
 )">
 
@@ -484,6 +484,15 @@ error
 <a href="#" class="action-button">Stop VMs</a>
 
 <a href="#" class="action-button">Reset VMs</a>
+
+<a href="#"
+   class="action-button"
+   data-namespace="{{ student.namespace }}"
+   onclick="createNewVM(this.dataset.namespace); return false;"
+
+>
+   Create New VM
+</a>
 
 <a
     href="#"
@@ -628,12 +637,12 @@ let currentVM = "";
 function openPodModal(student, username, namespace, vm, status){
 
     currentNamespace = namespace;
-    currentVM = vm.toLowerCase().replace("pod ", "vm");
+    currentVM = vm;
 
     document.getElementById("modalStudent").innerText = student;
     document.getElementById("modalUsername").innerText = username;
     document.getElementById("modalNamespace").innerText = namespace;
-    document.getElementById("modalPod").innerText = vm;
+    document.getElementById("modalPod").innerText = vm.replace(/^vm(\d+)$/i, "VM $1");
     document.getElementById("modalStatus").innerText = status;
 
     document.getElementById("podModal").style.display = "flex";
@@ -889,6 +898,41 @@ async function deleteStudent(username){
 
     }
 
+}
+
+async function createNewVM(namespace) {
+    if (!confirm(
+        `Create a new VM for ${namespace} in the first available slot?`
+    )) {
+        return;
+    }
+
+    try {
+        const response = await fetch("/admin/create_vm", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ namespace })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            alert(result.error || "Unable to create VM.");
+            return;
+        }
+
+        alert(
+            `Successfully created ${result.vm.toUpperCase()} ` +
+            `for ${namespace}.`
+        );
+
+        location.reload();
+
+    } catch (error) {
+        alert(`Request failed: ${error.message}`);
+    }
 }
 
 </script>

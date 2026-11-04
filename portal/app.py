@@ -11,6 +11,7 @@ from flask import (
 )
 from flask_sock import Sock
 from terminal import TerminalManager
+from pathlib import Path
 
 import threading
 import time
@@ -212,45 +213,85 @@ def get_student_pods(namespace):
     return pods
 
 def start_vm(namespace, vm):
-
-    os.environ["NAMESPACE"] = namespace
-    os.environ["VM"] = vm
-
-    subprocess.run(
-        """
-        envsubst '$NAMESPACE $VM' < ../manifests/single-vm-template.yaml | kubectl apply -f -
-        """,
-        shell=True,
-        check=True,
+    template_path = (
+        Path(__file__).resolve().parent
+        / "manifests"
+        / "single-vm-template.yaml"
     )
 
+    if not template_path.is_file():
+        raise FileNotFoundError(
+            f"VM template not found: {template_path}"
+        )
+
+    env = os.environ.copy()
+    env["NAMESPACE"] = namespace
+    env["VM"] = vm
+
+    with template_path.open("r") as template:
+        subprocess.run(
+            [
+                "sh",
+                "-c",
+                "envsubst '$NAMESPACE $VM' | kubectl apply -f -",
+            ],
+            stdin=template,
+            env=env,
+            check=True,
+            text=True,
+        )
 
 def stop_vm(namespace, vm):
+    subprocess.run(
+        ["kubectl", "get", "pod", vm, "-n", namespace],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
 
     subprocess.run(
         [
-            "kubectl",
-            "delete",
-            "pod",
-            vm,
-            "-n",
-            namespace,
-            "--ignore-not-found",
+            "kubectl", "exec", "-n", namespace, vm,
+            "--", "sh", "-c", "kill -STOP -1",
+        ],
+        check=True,
+    )
+
+    subprocess.run(
+        [
+            "kubectl", "annotate", "pod", vm,
+            "-n", namespace,
+            "workpods.unf.edu/vm-state=stopped",
+            "--overwrite",
         ],
         check=True,
     )
 
 
 def reset_vm(namespace, vm):
-
-    stop_vm(namespace, vm)
+    subprocess.run(
+        [
+            "kubectl", "delete", "pod", vm,
+            "-n", namespace,
+            "--ignore-not-found",
+            "--wait=true",
+        ],
+        check=True,
+    )
 
     start_vm(namespace, vm)
 
 
 def destroy_vm(namespace, vm):
-
-    stop_vm(namespace, vm)
+    subprocess.run(
+        [
+            "kubectl", "delete", "pod", vm,
+            "-n", namespace,
+            "--ignore-not-found",
+            "--wait=true",
+        ],
+        check=True,
+    )
 
 @app.post("/admin/create_student")
 def admin_create_student():
@@ -1060,6 +1101,78 @@ def gns3_websocket_proxy(ws, path):
         except Exception:
             pass
 
+@app.post("/admin/create_vm")
+def admin_create_vm():
+    if not session.get("logged_in") or session.get("role") != "admin":
+        return jsonify(
+            success=False,
+            error="Admin login required."
+        ), 403
+
+    try:
+        data = request.get_json(silent=True) or {}
+        namespace = data.get("namespace", "").strip()
+
+        if not namespace:
+            return jsonify(
+                success=False,
+                error="Missing student namespace."
+            ), 400
+
+        # Only allow namespaces assigned to student accounts.
+        connection = get_connection()
+        try:
+            student = connection.execute(
+                """
+                SELECT namespace
+                FROM users
+                WHERE namespace = ? AND role = 'student'
+                """,
+                (namespace,)
+            ).fetchone()
+        finally:
+            connection.close()
+
+        if not student:
+            return jsonify(
+                success=False,
+                error="Student namespace not found."
+            ), 404
+
+        # Find the lowest-numbered available VM slot.
+        existing_pods = {
+            pod["name"] for pod in get_student_pods(namespace)
+        }
+
+        vm = next(
+            (
+                f"vm{i}"
+                for i in range(1, 5)
+                if f"vm{i}" not in existing_pods
+            ),
+            None
+        )
+
+        if vm is None:
+            return jsonify(
+                success=False,
+                error="This student already has all 4 VMs."
+            ), 400
+
+        start_vm(namespace, vm)
+
+        return jsonify(
+            success=True,
+            namespace=namespace,
+            vm=vm
+        )
+
+    except Exception as e:
+        app.logger.exception("Failed to create VM")
+        return jsonify(
+            success=False,
+            error=str(e)
+        ), 500
 
 if __name__ == "__main__":
     app.run(
