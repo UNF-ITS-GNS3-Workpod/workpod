@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: workpod-nginx
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: workpod-nginx
+  template:
+    metadata:
+      labels:
+        app: workpod-nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:stable
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: nginx-config
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+      volumes:
+        - name: nginx-config
+          configMap:
+            name: workpod-nginx-config
