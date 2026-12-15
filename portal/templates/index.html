@@ -558,6 +558,51 @@ setInterval(updatePods, 5000);
 
     }
 
+document.getElementById("gns3AccessForm").addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const form = this;
+    const error = document.getElementById("gns3Error");
+
+    error.style.display = "none";
+
+    // Open the tab immediately to avoid popup blockers.
+    const newTab = window.open("about:blank", "_blank");
+
+    if (!newTab) {
+        error.textContent = "Please allow pop-ups for Workpod and try again.";
+        error.style.display = "block";
+        return;
+    }
+
+    try {
+        const response = await fetch("/gns3_access", {
+            method: "POST",
+            body: new FormData(form)
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            newTab.close();
+            error.textContent = data.error || "Unable to access GNS3.";
+            error.style.display = "block";
+            return;
+        }
+
+        newTab.location.href = data.url;
+
+        closeGNS3Modal();
+
+    } catch (err) {
+        newTab.close();
+        error.textContent = "Unable to connect. Please try again.";
+        error.style.display = "block";
+    }
+
+});
+
     document
         .getElementById("gns3Modal")
         .addEventListener("click", function(event){

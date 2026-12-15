@@ -571,14 +571,14 @@ def my_gns3_project():
         project=project
     )
 
+
 @app.route("/gns3_access", methods=["POST"])
 def gns3_access():
 
     if not session.get("logged_in"):
-        return redirect(url_for("login"))
+        return jsonify(success=False, error="Please log in again."), 401
 
     password = request.form.get("password", "")
-    pod = request.form.get("pod", "")
 
     connection = get_connection()
 
@@ -594,21 +594,30 @@ def gns3_access():
     connection.close()
 
     if not student:
-        return redirect(url_for("login"))
+        return jsonify(success=False, error="User not found."), 404
 
     if password != student["password"]:
-        if pod:
-            return redirect(url_for("terminal", pod=pod))
-
-        return redirect(url_for("dashboard"))
+        return jsonify(success=False, error="Incorrect password."), 401
 
     if not student["gns3_project_id"]:
-        return "No GNS3 project assigned.", 404
+        return jsonify(success=False, error="No GNS3 project assigned."), 404
 
     session["gns3_authorized"] = True
     session["gns3_authorized_user"] = student["username"]
 
-    return redirect(url_for("my_gns3"))
+    browser_host = request.host.split(":")[0]
+
+    if browser_host in {"localhost", "127.0.0.1"}:
+        gns3_browser_host = "127.0.0.1"
+    else:
+        gns3_browser_host = browser_host
+
+    gns3_url = (
+        f"http://{gns3_browser_host}:3080"
+        f"/static/web-ui/server/1/project/{student['gns3_project_id']}"
+    )
+
+    return jsonify(success=True, url=gns3_url)
 
 @app.route("/gns3")
 def gns3_proxy_root():

@@ -20,7 +20,7 @@ spec:
 
       containers:
       - name: portal
-        image: workpod-management-portal:v1.0
+        image: workpod-management-portal:v1.3
         imagePullPolicy: Never
 
         env:

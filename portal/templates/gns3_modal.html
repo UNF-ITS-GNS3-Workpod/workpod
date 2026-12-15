@@ -14,43 +14,40 @@
             Incorrect password. Please try again.
         </div>
 
-        <form method="POST" action="{{ url_for('gns3_access') }}">
 
-            <input
-                type="hidden"
-                name="pod"
-                value="{{ pod|default('') }}">
+<form id="gns3AccessForm">
 
-            <input
-                type="password"
-                name="password"
-                id="gns3Password"
-                placeholder="Enter your password"
-                required
-                autocomplete="current-password">
+    <input
+        type="hidden"
+        name="pod"
+        value="{{ pod|default('') }}">
 
-            <div class="modal-buttons">
+    <input
+        type="password"
+        name="password"
+        id="gns3Password"
+        placeholder="Enter your password"
+        required
+        autocomplete="current-password">
 
-                <button
-                    type="button"
-                    class="modal-btn cancel-btn"
-                    onclick="closeGNS3Modal()">
+    <div class="modal-buttons">
 
-                    Cancel
+        <button
+            type="button"
+            class="modal-btn cancel-btn"
+            onclick="closeGNS3Modal()">
+            Cancel
+        </button>
 
-                </button>
+        <button
+            type="submit"
+            class="modal-btn continue-btn">
+            Continue
+        </button>
 
-                <button
-                    type="submit"
-                    class="modal-btn continue-btn">
+    </div>
 
-                    Continue
-
-                </button>
-
-            </div>
-
-        </form>
+</form>
 
     </div>
 
