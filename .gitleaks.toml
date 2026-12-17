@@ -1,0 +1,4 @@
+[allowlist]
+description = "Student VM identifiers in networking documentation are not credentials"
+paths = ['''docs/phases\.md''']
+regexes = ['''student00[12]-vm[1-4]''']
