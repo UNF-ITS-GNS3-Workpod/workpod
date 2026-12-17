@@ -16,3 +16,14 @@ __pycache__/
 
 # Logs
 *.log
+
+# Local databases and backups
+*.db
+*.db-*
+*.backup
+*.backup-*
+
+# Local mystery/temp file
+/s
+*.db
+*_backup.py
